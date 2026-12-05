@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>L3-09 — Blynk Cloud IoT</title>
+<style>
+:root{
+  --bg:#FAFBFC;--surface:#FFF;--surface-2:#F1F5F9;--border:#E2E8F0;--text:#0F172A;--text-muted:#64748B;
+  --info:#2563EB;--info-bg:#EFF6FF;--info-border:#BFDBFE;
+  --success:#059669;--success-bg:#ECFDF5;--success-border:#A7F3D0;
+  --danger:#DC2626;--danger-bg:#FEF2F2;--danger-border:#FECACA;
+  --warning:#D97706;--warning-bg:#FFFBEB;--warning-border:#FDE68A;
+  --advanced:#7C3AED;--advanced-bg:#F5F3FF;--advanced-border:#DDD6FE;
+  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;--s7:48px;--s8:64px;
+  --r-sm:8px;--r-md:14px;--r-lg:22px;--r-full:999px;
+  --shadow-sm:0 1px 3px rgba(15,23,42,.05);--shadow-md:0 4px 14px rgba(15,23,42,.08);--shadow-lg:0 14px 40px rgba(15,23,42,.12);
+  --font-body:'Cairo','Segoe UI',system-ui,sans-serif;
+  --font-code:'JetBrains Mono','Fira Code','Courier New',monospace;
+}
+[data-theme="dark"]{
+  --bg:#0A0E1A;--surface:#1E293B;--surface-2:#0F172A;--border:#334155;--text:#E2E8F0;--text-muted:#94A3B8;
+  --info-bg:#1E3A8A;--success-bg:#064E3B;--danger-bg:#7F1D1D;--warning-bg:#78350F;--advanced-bg:#4C1D95;
+  --shadow-md:0 4px 14px rgba(0,0,0,.4);--shadow-lg:0 14px 40px rgba(0,0,0,.5);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font-body);background:var(--bg);color:var(--text);line-height:1.75;transition:background .3s,color .3s;overflow-x:hidden}
+code,pre,.mono{font-family:var(--font-code);font-variant-ligatures:none}
+
+.progress-dots{position:fixed;top:16px;left:50%;transform:translateX(-50%);display:flex;gap:6px;z-index:100;background:var(--surface);padding:10px 14px;border-radius:var(--r-full);box-shadow:var(--shadow-md);border:1px solid var(--border)}
+.dot{width:9px;height:9px;border-radius:var(--r-full);background:var(--border);cursor:pointer;transition:all .3s;border:none;padding:0}
+.dot:hover{transform:scale(1.3)}
+.dot.visited{background:var(--info);opacity:.5}
+.dot.active{background:var(--advanced);width:26px;box-shadow:0 0 0 3px var(--advanced-bg)}
+.theme-toggle{position:fixed;top:16px;left:16px;z-index:100;width:44px;height:44px;border-radius:var(--r-full);background:var(--surface);border:1px solid var(--border);cursor:pointer;box-shadow:var(--shadow-md);font-size:20px;display:grid;place-items:center;transition:transform .2s}
+.theme-toggle:hover{transform:scale(1.1) rotate(15deg)}
+
+.slide{display:none;min-height:100vh;padding:var(--s8) var(--s6) 100px;max-width:1200px;margin:0 auto;animation:fadeUp .5s ease;flex-direction:column;justify-content:center}
+.slide.active{display:flex}
+@keyframes fadeUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+
+.slide-header{display:flex;align-items:center;gap:var(--s3);margin-bottom:var(--s6);flex-wrap:wrap}
+.slide-badge{font-size:.75rem;font-weight:800;letter-spacing:2px;background:var(--advanced-bg);color:var(--advanced);padding:6px 14px;border-radius:var(--r-full);border:1px solid var(--advanced-border)}
+.slide-number{font-size:.8rem;color:var(--text-muted);font-weight:700;margin-right:auto;font-family:var(--font-code)}
+.slide h2{font-size:clamp(1.5rem,3.5vw,2.4rem);font-weight:900;line-height:1.25;margin-bottom:var(--s3)}
+.slide h3{font-size:1.2rem;font-weight:800;margin-bottom:var(--s3)}
+.muted{color:var(--text-muted);font-size:.95rem}
+
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:var(--s5);box-shadow:var(--shadow-sm);transition:transform .25s,box-shadow .25s}
+.card:hover{transform:translateY(-3px);box-shadow:var(--shadow-md)}
+
+.box{padding:var(--s4) var(--s5);border-radius:var(--r-md);border-right:4px solid;font-size:.95rem}
+.box-info{background:var(--info-bg);border-color:var(--info)}
+.box-success{background:var(--success-bg);border-color:var(--success)}
+.box-danger{background:var(--danger-bg);border-color:var(--danger)}
+.box-warning{background:var(--warning-bg);border-color:var(--warning)}
+.box-advanced{background:var(--advanced-bg);border-color:var(--advanced)}
+.box b{font-weight:800}
+
+.grid{display:grid;gap:var(--s4)}
+.grid-2{grid-template-columns:repeat(2,1fr)}
+.grid-3{grid-template-columns:repeat(3,1fr)}
+@media(max-width:768px){.grid-2,.grid-3{grid-template-columns:1fr}}
+
+.predict{background:linear-gradient(135deg,var(--advanced-bg),var(--info-bg));border:2px dashed var(--advanced);border-radius:var(--r-lg);padding:var(--s6) var(--s5);text-align:center;margin:var(--s4) 0}
+.predict .predict-icon{font-size:2.5rem;margin-bottom:var(--s3)}
+.predict h3{color:var(--advanced);margin-bottom:var(--s3);font-size:1.2rem}
+.predict-input{width:100%;max-width:520px;margin:var(--s4) auto 0;padding:var(--s3) var(--s4);border:2px solid var(--border);border-radius:var(--r-md);font-family:var(--font-body);font-size:1rem;background:var(--surface);color:var(--text);resize:vertical;min-height:70px;display:block}
+.predict-input:focus{outline:none;border-color:var(--advanced)}
+.reveal-btn{margin-top:var(--s3);padding:var(--s3) var(--s5);background:var(--advanced);color:#fff;border:none;border-radius:var(--r-full);font-family:var(--font-body);font-weight:800;cursor:pointer;font-size:.95rem;transition:transform .2s}
+.reveal-btn:hover{transform:scale(1.05)}
+.reveal-content{display:none;margin-top:var(--s4);padding:var(--s4);background:var(--surface);border-radius:var(--r-md);text-align:right;animation:fadeUp .4s ease}
+.reveal-content.show{display:block}
+
+.code-wrap{position:relative;margin:var(--s3) 0}
+.code-wrap pre{background:#0D1117;color:#C9D1D9;padding:var(--s5);border-radius:var(--r-md);font-size:.82rem;line-height:1.7;overflow-x:auto;direction:ltr;text-align:left;border:1px solid #30363D;max-height:520px}
+.copy-btn{position:absolute;top:12px;right:12px;background:rgba(255,255,255,.08);color:#C9D1D9;border:1px solid rgba(255,255,255,.15);padding:6px 12px;border-radius:var(--r-sm);cursor:pointer;font-size:.72rem;font-family:var(--font-body);font-weight:700;transition:all .2s;z-index:2}
+.copy-btn:hover{background:rgba(255,255,255,.15)}
+.copy-btn.copied{background:var(--success);border-color:var(--success);color:#fff}
+.k{color:#FF7B72}.f{color:#D2A8FF}.n{color:#79C0FF}.s{color:#A5D6FF}.c{color:#8B949E;font-style:italic}.t{color:#7EE787}.i{color:#FFA657}
+
+.quiz-block{margin-bottom:var(--s4)}
+.quiz-q{font-weight:800;margin-bottom:var(--s3);font-size:1rem}
+.quiz-opts{display:flex;flex-direction:column;gap:var(--s2)}
+.quiz-opt{padding:var(--s3) var(--s4);border:2px solid var(--border);border-radius:var(--r-md);background:var(--surface);font-family:var(--font-body);font-size:.95rem;text-align:right;cursor:pointer;transition:all .2s;color:var(--text)}
+.quiz-opt:hover:not(:disabled){background:var(--advanced-bg);border-color:var(--advanced);transform:translateX(-4px)}
+.quiz-opt:disabled{cursor:default}
+.quiz-opt.correct{background:var(--success-bg);border-color:var(--success);font-weight:800}
+.quiz-opt.wrong{background:var(--danger-bg);border-color:var(--danger)}
+.quiz-fb{display:none;margin-top:var(--s3);padding:var(--s3);border-radius:var(--r-md);font-weight:700;font-size:.9rem;text-align:center}
+.quiz-fb.show{display:block}
+.quiz-fb.ok{background:var(--success-bg);color:var(--success);border:1px solid var(--success-border)}
+.quiz-fb.no{background:var(--danger-bg);color:var(--danger);border:1px solid var(--danger-border)}
+
+.nav{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);display:flex;gap:var(--s3);align-items:center;z-index:100;background:var(--surface);padding:10px 16px;border-radius:var(--r-full);box-shadow:var(--shadow-lg);border:1px solid var(--border)}
+.nav-btn{padding:10px 22px;border-radius:var(--r-full);border:none;background:var(--text);color:var(--surface);font-weight:800;cursor:pointer;font-family:var(--font-body);font-size:.9rem;transition:transform .2s,opacity .2s;display:flex;align-items:center;gap:var(--s2)}
+.nav-btn:hover:not(:disabled){transform:scale(1.06)}
+.nav-btn:disabled{opacity:.3;cursor:not-allowed}
+.nav-btn.primary{background:var(--advanced)}
+.nav-counter{font-family:var(--font-code);font-weight:700;color:var(--text-muted);font-size:.85rem;padding:0 var(--s2)}
+
+.hero{background:linear-gradient(160deg,#0891B2 0%,#7C3AED 50%,#1E40AF 100%);color:#fff;position:relative;overflow:hidden;max-width:none;padding:var(--s8) var(--s6);min-height:100vh}
+.hero::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 15% 20%,rgba(124,58,237,.5),transparent 40%),radial-gradient(circle at 85% 80%,rgba(30,64,175,.4),transparent 40%)}
+.hero-inner{position:relative;z-index:2;text-align:center;max-width:900px;margin:0 auto}
+.hero-title{font-size:clamp(2.5rem,7vw,4.5rem);font-weight:900;line-height:1.1;margin:var(--s5) 0}
+.hero-sub{font-size:clamp(1.1rem,2.5vw,1.5rem);color:#A5F3FC;font-weight:700}
+.hero-meta{display:flex;gap:var(--s3);justify-content:center;flex-wrap:wrap;margin-top:var(--s6)}
+.pill{padding:8px 18px;border-radius:var(--r-full);background:rgba(255,255,255,.12);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.2);font-size:.85rem;font-weight:700}
+
+.notes{position:fixed;bottom:80px;right:16px;width:340px;max-height:60vh;overflow-y:auto;background:var(--warning-bg);color:var(--text);border:2px solid var(--warning);border-radius:var(--r-md);padding:var(--s4);font-size:.85rem;z-index:90;box-shadow:var(--shadow-lg);display:none}
+.notes.show{display:block;animation:fadeUp .3s ease}
+.notes-title{font-weight:900;color:var(--warning);margin-bottom:var(--s2);font-size:.75rem;letter-spacing:1px}
+
+/* Cloud Architecture Diagram */
+.cloud-diagram{position:relative;height:340px;background:linear-gradient(180deg,#DBEAFE,#EFF6FF);border-radius:var(--r-lg);border:1px solid var(--info-border);overflow:hidden;padding:var(--s5)}
+[data-theme="dark"] .cloud-diagram{background:linear-gradient(180deg,#1E293B,#0F172A);border-color:#334155}
+.cloud-node{position:absolute;text-align:center;font-size:.8rem;font-weight:800}
+.cloud-icon{font-size:2.5rem;display:block;margin-bottom:4px;filter:drop-shadow(0 4px 8px rgba(0,0,0,.2))}
+.cloud-label{font-family:var(--font-code);font-size:.65rem;color:var(--text-muted)}
+.cloud-center{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;z-index:3}
+.cloud-center-icon{font-size:4rem;animation:cloudFloat 3s ease-in-out infinite;filter:drop-shadow(0 8px 24px rgba(124,58,237,.4))}
+@keyframes cloudFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+.cloud-center-label{font-size:.85rem;font-weight:900;color:var(--advanced);margin-top:4px}
+.cloud-line{position:absolute;height:2px;background:linear-gradient(90deg,transparent,var(--info),transparent);opacity:.4}
+.cloud-packet{position:absolute;width:10px;height:10px;border-radius:50%;background:var(--success);box-shadow:0 0 12px var(--success)}
+.cloud-packet.left{animation:packetLeft 3s infinite}
+.cloud-packet.right{animation:packetRight 3s infinite}
+@keyframes packetLeft{0%{left:60%;opacity:1}100%{left:15%;opacity:0}}
+@keyframes packetRight{0%{left:15%;opacity:1}100%{left:60%;opacity:0}}
+
+/* Virtual Pins Diagram */
+.vp-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--s3);padding:var(--s5);background:var(--surface-2);border-radius:var(--r-lg);border:1px solid var(--border)}
+.vp-card{background:var(--surface);border:2px solid var(--border);border-radius:var(--r-md);padding:var(--s3);text-align:center;transition:all .3s}
+.vp-card.active{border-color:var(--advanced);box-shadow:0 0 20px rgba(124,58,237,.3);transform:scale(1.03)}
+.vp-label{font-family:var(--font-code);font-weight:900;font-size:.85rem;color:var(--advanced)}
+.vp-icon{font-size:1.5rem;margin:var(--s2) 0}
+.vp-name{font-size:.75rem;color:var(--text-muted);font-weight:700}
+
+/* Simulator */
+.sim-container{background:linear-gradient(180deg,var(--surface-2),var(--surface));border-radius:var(--r-lg);padding:var(--s5);border:1px solid var(--border)}
+.sim-grid{display:grid;grid-template-columns:1fr 1fr;gap:var(--s5)}
+@media(max-width:900px){.sim-grid{grid-template-columns:1fr}}
+
+/* Blynk App Mockup */
+.blynk-phone{width:100%;max-width:300px;margin:0 auto;background:#0F172A;border-radius:32px;padding:12px;box-shadow:0 20px 60px rgba(0,0,0,.3);border:3px solid #1E293B;position:relative}
+.blynk-phone::before{content:'';position:absolute;top:8px;left:50%;transform:translateX(-50%);width:60px;height:18px;background:#0F172A;border-radius:0 0 12px 12px;z-index:2}
+.blynk-screen{background:#1E293B;border-radius:22px;overflow:hidden;min-height:460px;position:relative}
+.blynk-header{background:linear-gradient(135deg,#1E40AF,#7C3AED);padding:12px 16px;color:#fff}
+.blynk-header-title{font-size:.9rem;font-weight:900}
+.blynk-header-sub{font-size:.65rem;opacity:.8;font-family:var(--font-code)}
+.blynk-widgets{padding:14px}
+
+.blynk-widget{background:#334155;border-radius:12px;padding:12px;margin-bottom:10px;border:1px solid #475569}
+.blynk-widget-label{font-size:.7rem;color:#94A3B8;font-weight:700;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;font-family:var(--font-code)}
+.blynk-widget-label .pin{background:#7C3AED;color:#fff;padding:2px 8px;border-radius:6px;font-size:.65rem;font-weight:900}
+
+/* Blynk Switch */
+.blynk-switch{display:flex;align-items:center;justify-content:space-between;padding:8px}
+.blynk-switch-label{color:#E2E8F0;font-weight:800;font-size:.9rem}
+.blynk-toggle{width:60px;height:32px;border-radius:16px;background:#475569;position:relative;cursor:pointer;transition:background .3s;border:none;padding:0}
+.blynk-toggle::after{content:'';position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:left .3s;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.blynk-toggle.on{background:#059669}
+.blynk-toggle.on::after{left:31px}
+
+/* Blynk Slider */
+.blynk-slider-wrap{padding:8px}
+.blynk-slider-val{color:#7DD3FC;font-weight:900;font-family:var(--font-code);font-size:1.2rem;text-align:center;margin-bottom:4px}
+.blynk-slider{-webkit-appearance:none;appearance:none;width:100%;height:8px;border-radius:4px;background:#475569;outline:none;cursor:pointer}
+.blynk-slider::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:22px;height:22px;border-radius:50%;background:#7DD3FC;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.blynk-slider::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#7DD3FC;cursor:pointer;border:none}
+
+/* Blynk Gauge */
+.blynk-gauge{display:flex;align-items:center;justify-content:center;padding:8px}
+.blynk-gauge-value{font-size:2rem;font-weight:900;color:#4ADE80;font-family:var(--font-code);text-shadow:0 0 20px rgba(74,222,128,.5)}
+
+/* Blynk Value Display */
+.blynk-value{text-align:center;padding:12px;font-size:1.8rem;font-weight:900;color:#FBBF24;font-family:var(--font-code);text-shadow:0 0 20px rgba(251,191,36,.5)}
+
+/* ESP32 Board */
+.sim-esp-side{display:flex;flex-direction:column;gap:var(--s3)}
+.esp-board{background:linear-gradient(135deg,#1E3A8A,#1E40AF);border:2px solid #0F172A;border-radius:12px;padding:var(--s5);position:relative;box-shadow:0 12px 30px rgba(30,58,138,.3)}
+.esp-board::before{content:'ESP32 · Blynk';position:absolute;top:8px;left:50%;transform:translateX(-50%);font-size:.65rem;color:#93C5FD;font-weight:900;letter-spacing:2px;font-family:var(--font-code);white-space:nowrap}
+.esp-display{margin-top:var(--s5);display:grid;gap:var(--s3)}
+.esp-row{display:flex;align-items:center;justify-content:space-between;background:#0F172A;border:1px solid #334155;border-radius:8px;padding:8px 12px}
+.esp-row-label{font-size:.7rem;color:#94A3B8;font-weight:700;font-family:var(--font-code)}
+.esp-row-value{font-size:.95rem;font-weight:900;font-family:var(--font-code);color:#4ADE80}
+.esp-led-row{display:flex;align-items:center;gap:10px}
+.esp-led-dot{width:20px;height:20px;border-radius:50%;background:#334155;border:2px solid #0F172A;transition:all .3s}
+.esp-led-dot.on{background:radial-gradient(circle at 35% 30%,#FEF3C7,#FCD34D 40%,#F59E0B);box-shadow:0 0 12px var(--warning),0 0 24px rgba(245,158,11,.5)}
+
+.serial{background:#0D1117;color:#4ADE80;border-radius:var(--r-md);padding:var(--s4);font-family:var(--font-code);font-size:.75rem;min-height:160px;max-height:200px;overflow-y:auto;direction:ltr;text-align:left;border:1px solid #30363D}
+.serial .dim{color:#64748B}.serial .ok{color:#4ADE80}.serial .req{color:#7DD3FC}.serial .res{color:#FBBF24}.serial .err{color:#F87171}
+
+.mt-3{margin-top:var(--s3)}.mt-4{margin-top:var(--s4)}.mt-5{margin-top:var(--s5)}
+.mb-3{margin-bottom:var(--s3)}.mb-4{margin-bottom:var(--s4)}
+.center{text-align:center}
+.flex{display:flex}.gap-3{gap:var(--s3)}.gap-4{gap:var(--s4)}
+.items-center{align-items:center}.justify-center{justify-content:center}
+</style>
+</head>
+<body>
+
+<div class="progress-dots" id="dots"></div>
+<button class="theme-toggle" onclick="toggleTheme()" id="themeBtn" aria-label="تبديل الوضع">🌙</button>
+<div class="notes" id="notes">
+  <div class="notes-title">📝 ملاحظات المُعلّم (N)</div>
+  <div id="notesContent">اضغط N لعرض الملاحظات</div>
+</div>
+
+<!-- ═══ 1. العنوان ═══ -->
+<section class="slide hero active" data-notes="🎯 Hook: 'تخيل أنك في المدرسة، وأمك في البيت. بموبايلك — تشغل لها المكيف قبل ما ترجع! لا IP، لا شبكة واحدة، من أي مكان في العالم'. ثم اكشف: Blynk. أثر الإبهار — هذه لحظة الذروة في المستوى.">
+  <div class="hero-inner">
+    <span class="pill">🎓 المستوى الثالث — هندسة ESP32 و IoT</span>
+    <div style="font-size:5rem;margin:var(--s5) 0">☁️🌍</div>
+    <h1 class="hero-title">تحكم من أي مكان</h1>
+    <p class="hero-sub">Blynk Cloud — منصتك الاحترافية لربط ESP32 بالعالم</p>
+    <div class="hero-meta">
+      <span class="pill">📡 محاضرة 9 من 16</span>
+      <span class="pill">⏱️ 45 دقيقة</span>
+      <span class="pill">☁️ Blynk IoT + Virtual Pins</span>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 2. Spaced Recall + Predict ═══ -->
+<section class="slide" data-notes="🎯 اسأل عن L3-08 بصوت عالٍ — 'إيه مشكلة Web Server؟'. الجواب المتوقع: 'لازم نفس الشبكة'. ثم Predict: أعطِ دقيقتين. اكشف.">
+  <div class="slide-header">
+    <span class="slide-badge">L3-09</span>
+    <h2 style="margin:0">🤔 قبل أن نبدأ</h2>
+    <span class="slide-number">02 / 11</span>
+  </div>
+
+  <div class="grid grid-2 mb-4">
+    <div class="box box-info">
+      <b>📚 تذكّر من L3-08:</b>
+      <p class="mt-3">صنعنا <b>Web Server</b> — ESP32 يعرض صفحة ويب، ونتحكم فيها من الموبايل. لكن كل شيء داخل شبكة الواي فاي المحلية.</p>
+    </div>
+    <div class="box box-danger">
+      <b>❌ المشكلة:</b>
+      <p class="mt-3">لو خرجت من البيت — <b>لن تصل إلى ESP32</b>! IP المحلي (مثل 192.168.1.45) لا يُرى من خارج الشبكة. ستحتاج إلى طرق معقدة (Port Forwarding، DNS) — صعبة وغير آمنة.</p>
+    </div>
+  </div>
+
+  <div class="predict">
+    <div class="predict-icon">🔮</div>
+    <h3>توقّع أولاً</h3>
+    <p class="muted">كيف يمكن لـ ESP32 أن يستقبل أوامر من <b>أي مكان في العالم</b> — بدون IP ثابت، بدون شبكة واحدة، بدون تعقيد؟</p>
+    <textarea class="predict-input" placeholder="اكتب تخمينك هنا..."></textarea>
+    <div><button class="reveal-btn" onclick="reveal(this)">▶ اكشف الإجابة</button></div>
+    <div class="reveal-content">
+      <b style="color:var(--success)">✅ الإجابة:</b>
+      <p class="mt-3"><b>الوسيط السحابي (Cloud Broker)!</b> بدلاً من أن يتصل الموبايل بـ ESP32 مباشرة، كلاهما يتصل بخادم وسيط على الإنترنت:</p>
+      <p class="mt-3">
+        📱 الموبايل → ☁️ السحابة → 🧠 ESP32<br>
+        وكلاهما يمكنه إرسال واستقبال في أي لحظة — من أي مكان.
+      </p>
+      <p class="mt-3"><b>المنصة:</b> Blynk — منصة IoT جاهزة مع تطبيق موبايل جميل، ومكتبة Arduino بسيطة. نضيف سطرين فقط — ويكون جهازنا متصلاً بالعالم.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 3. شرح: Blynk Cloud ═══ -->
+<section class="slide" data-notes="🎯 اشرح نموذج السحابة. ركز على: 'بدل ما الموبايل يكلم ESP32، الاتنين يكلموا السحابة'. اذكر Blynk كمثال واحد فقط — توجد منصات أخرى (Adafruit IO, ThingsBoard). Blynk اختيار لأنها سهلة + مجانية للاستخدام التعليمي.">
+  <div class="slide-header">
+    <span class="slide-badge">L3-09</span>
+    <h2 style="margin:0">🔬 كيف يعمل Blynk؟</h2>
+    <span class="slide-number">03 / 11</span>
+  </div>
+
+  <div class="cloud-diagram mb-5">
+    <div class="cloud-line" style="top:52%;left:15%;width:35%;transform:rotate(-25deg)"></div>
+    <div class="cloud-line" style="top:52%;right:15%;width:35%;transform:rotate(25deg);transform-origin:right center"></div>
+    <div class="cloud-packet left"></div>
+    <div class="cloud-packet right"></div>
+
+    <div class="cloud-node" style="top:30px;left:40px">
+      <span class="cloud-icon">📱</span>
+      <div>Blynk App</div>
+      <div class="cloud-label">Mobile</div>
+    </div>
+
+    <div class="cloud-node" style="top:30px;right:40px">
+      <span class="cloud-icon">🧠</span>
+      <div>ESP32</div>
+      <div class="cloud-label">Your Device</div>
+    </div>
+
+    <div class="cloud-center">
+      <div class="cloud-center-icon">☁️</div>
+      <div class="cloud-center-label">Blynk Cloud</div>
+      <div style="font-size:.65rem;color:var(--text-muted);font-family:var(--font-code);margin-top:2px">blnyk.cloud</div>
+    </div>
+
+    <div class="cloud-node" style="bottom:30px;left:50%;transform:translateX(-50%)">
+      <span class="cloud-icon">🌍</span>
+      <div>أي مكان في العالم</div>
+      <div class="cloud-label">Anywhere</div>
+    </div>
+  </div>
+
+  <div class="grid grid-3 mb-4">
+    <div class="card" style="border-top:4px solid var(--info)">
+      <div style="font-size:2rem;margin-bottom:var(--s2)">📤</div>
+      <h3 style="font-size:.95rem;color:var(--info)">ESP32 يرفع</h3>
+      <p class="muted mt-2" style="font-size:.85rem">يرسل الحساسات إلى السحابة باستمرار. تعرض في الـ App فوراً.</p>
+    </div>
+    <div class="card" style="border-top:4px solid var(--success)">
+      <div style="font-size:2rem;margin-bottom:var(--s2)">📥</div>
+      <h3 style="font-size:.95rem;color:var(--success)">App يأمر</h3>
+      <p class="muted mt-2" style="font-size:.85rem">تضغط زراً في الـ App → يُنقل الأمر عبر السحابة إلى ESP32.</p>
+    </div>
+    <div class="card" style="border-top:4px solid var(--advanced)">
+      <div style="font-size:2rem;margin-bottom:var(--s2)">⚡</div>
+      <h3 style="font-size:.95rem;color:var(--advanced)">فوري وآمن</h3>
+      <p class="muted mt-2" style="font-size:.85rem">الاتصال مشفر (TLS). يعمل عبر 4G أو الواي فاي.</p>
+    </div>
+  </div>
+
+  <div class="box box-advanced">
+    <b>🎯 التشبيه:</b> السحابة مثل <b>غرفة دردشة</b> WhatsApp. عندما ترسل رسالة، لا تحتاج أن تكون متصلاً بالطرف الآخر مباشرة — كلاهما متصل بالخادم. أرسل → الخادم يستلم → يحوّل للطرف الآخر. هذا هو <b>Publish/Subscribe</b>.
+  </div>
+</section>
+
+<!-- ═══ 4. تشريح: Virtual Pins + Widgets ═══ -->
+<section class="slide" data-notes="🎯 اعرض مفهوم Virtual Pins - أنها مثل الأطراف لكن خيالية على السحابة. V0-V255. كل ويدجت في التطبيق مربوط بـ Virtual Pin. اسأل: 'لو عندي 3 أزرار في التطبيق، كم Virtual Pin أحتاج؟' الجواب: 3.">
+  <div class="slide-header">
+    <span class="slide-badge">L3-09</span>
+    <h2 style="margin:0">🔬 Virtual Pins — أطراف من الخيال!</h2>
+    <span class="slide-number">04 / 11</span>
+  </div>
+
+  <p class="muted mb-4">ESP32 له 34 طرفاً حقيقياً. Blynk يعطيه <b>256 طرفاً افتراضياً</b> (V0-V255) — كل واحد يمكن أن يربط بويدجت في التطبيق.</p>
+
+  <div class="vp-grid mb-5">
+    <div class="vp-card active">
+      <div class="vp-label">V0</div>
+      <div class="vp-icon">🔆</div>
+      <div class="vp-name">Switch / زر</div>
+    </div>
+    <div class="vp-card">
+      <div class="vp-label">V1</div>
+      <div class="vp-icon">🎚️</div>
+      <div class="vp-name">Slider</div>
+    </div>
+    <div class="vp-card">
+      <div class="vp-label">V2</div>
+      <div class="vp-icon">📊</div>
+      <div class="vp-name">Gauge / عداد</div>
+    </div>
+    <div class="vp-card">
+      <div class="vp-label">V3</div>
+      <div class="vp-icon">📟</div>
+      <div class="vp-name">Value Display</div>
+    </div>
+  </div>
+
+  <div class="grid grid-2">
+    <div class="box box-info">
+      <b>📥 من التطبيق → ESP32</b>
+      <div class="code-wrap mt-3">
+<pre style="padding:var(--s3);font-size:.75rem"><code>BLYNK_WRITE(V0) {
+  int value = param.asInt();
+  digitalWrite(LED_PIN, value);
+}</code></pre>
+      </div>
+      <p class="muted mt-2" style="font-size:.8rem">يُستدعى تلقائياً عند تغيير V0 في التطبيق</p>
+    </div>
+    <div class="box box-success">
+      <b>📤 من ESP32 → التطبيق</b>
+      <div class="code-wrap mt-3">
+<pre style="padding:var(--s3);font-size:.75rem"><code>void sendTemp() {
+  float t = bme.readTemperature();
+  blynk.virtualWrite(V2, t);
+}</code></pre>
+      </div>
+      <p class="muted mt-2" style="font-size:.8rem">يرسل البيانات إلى الويدجت المربوط بـ V2</p>
+    </div>
+  </div>
+
+  <div class="box box-warning mt-5">
+    <b>⚠️ قاعدة مهمة:</b> لا تستخدم <code>delay()</code> في <code>loop()</code> مع Blynk! لأن Blynk يحتاج أن يُنفّذ <code>blynk.run()</code> باستمرار للتواصل. استخدم <b>BlynkTimer</b> بدلاً من ذلك.
+  </div>
+</section>
+
+<!-- ═══ 5. تحذيرات أمنية ═══ -->
+<section class="slide" data-notes="🎯 3 تحذيرات: (1) Auth Token = مفتاح جهازك، لا تشاركه! (2) لا ترفع التوكن على GitHub. (3) استخدم Blynk فقط للأجهزة الشخصية. اسأل: 'لو سرق حد التوكن؟' الجواب: يقدر يتحكم في جهازك من أي مكان.">
+  <div class="slide-header">
+    <span class="slide-badge" style="background:var(--danger-bg);color:var(--danger);border-color:var(--danger-border)">⚠️ تحذير حرج</span>
+    <h2 style="margin:0;color:var(--danger)">🛡️ 3 قواعد أمان</h2>
+    <span class="slide-number">05 / 11</span>
+  </div>
+
+  <div class="box box-danger mb-5" style="padding:var(--s5)">
+    <b style="font-size:1.1rem">⚡ تحذير 1 — Auth Token = كلمة سر جهازك:</b>
+    <p class="mt-3">عند إنشاء جهاز في Blynk، تحصل على <b>Auth Token</b> — سلسلة طويلة من الأحرف والأرقام. هذا الرمز هو <b>مفتاح التحكم</b> في جهازك.</p>
+    <p class="mt-3"><b>❌ لا تشاركه مع أحد!</b> أي شخص يحصل عليه يستطيع قراءة بياناتك والتحكم في جهازك من أي مكان في العالم.</p>
+  </div>
+
+  <div class="grid grid-2">
+    <div class="box box-warning">
+      <b>⚠️ تحذير 2 — GitHub:</b>
+      <p class="mt-3">لا ترفع الكود مع التوكن على GitHub أو أي مستودع عام. استخدم ملف <code>secrets.h</code> منفصل، وأضفه إلى <code>.gitignore</code>.</p>
+    </div>
+    <div class="box box-warning">
+      <b>⚠️ تحذير 3 — الحساب:</b>
+      <p class="mt-3">استخدم Blynk بحساب بريد موثوق وكلمة سر قوية. لو تم اختراق حسابك، يمكن للمهاجم الوصول لكل أجهزتك. فعّل المصادقة الثنائية إن أمكن.</p>
+    </div>
+  </div>
+
+  <div class="box box-info mt-5">
+    <b>💡 أفضل ممارسة:</b> احفظ التوكن في ملف <code>secrets.h</code> لا يُرفع على Git:
+    <div class="code-wrap mt-3">
+      <button class="copy-btn" onclick="copyCode(this)">📋 نسخ</button>
+<pre><code><span class="c">// secrets.h — لا ترفعه على GitHub أبداً</span>
+<span class="k">#define</span> BLYNK_TEMPLATE_ID   <span class="s">"TMPLxxxxxxx"</span>
+<span class="k">#define</span> BLYNK_TEMPLATE_NAME <span class="s">"MyProject"</span>
+<span class="k">#define</span> BLYNK_AUTH_TOKEN    <span class="s">"your_token_here"</span>
+<span class="k">#define</span> WIFI_SSID           <span class="s">"YourWiFi"</span>
+<span class="k">#define</span> WIFI_PASS           <span class="s">"YourPass"</span></code></pre>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 6. الإعداد — Blynk App + Library ═══ -->
+<section class="slide" data-notes="🎯 خطوتان: (1) تنزيل تطبيق Blynk IoT من المتجر وإنشاء Template (2) تثبيت مكتبة Blynk في Arduino IDE. اعرض كل خطوة بالتفصيل. تذكير: Blynk 2.0 (الجديد) ليس Blynk Legacy — تأكد من التنزيل الصحيح.">
+  <div class="slide-header">
+    <span class="slide-badge">L3-09</span>
+    <h2 style="margin:0">💻 الإعداد — جزآن: App + Library</h2>
+    <span class="slide-number">06 / 11</span>
+  </div>
+
+  <h3 class="mb-3" style="color:var(--advanced)">📱 الجزء الأول: Blynk IoT App</h3>
+  <div class="grid grid-3 mb-5">
+    <div class="card" style="border-top:4px solid var(--info)">
+      <div style="font-size:1.5rem;margin-bottom:var(--s2)">1️⃣</div>
+      <h3 style="font-size:.9rem;color:var(--info)">حمّل التطبيق</h3>
+      <p class="muted mt-2" style="font-size:.8rem">ابحث عن <b>Blynk IoT</b> في Google Play أو App Store.</p>
+    </div>
+    <div class="card" style="border-top:4px solid var(--success)">
+      <div style="font-size:1.5rem;margin-bottom:var(--s2)">2️⃣</div>
+      <h3 style="font-size:.9rem;color:var(--success)">أنشئ حساباً</h3>
+      <p class="muted mt-2" style="font-size:.8rem">سجّل ببريدك. مجاني للاستخدام الشخصي.</p>
+    </div>
+    <div class="card" style="border-top:4px solid var(--advanced)">
+      <div style="font-size:1.5rem;margin-bottom:var(--s2)">3️⃣</div>
+      <h3 style="font-size:.9rem;color:var(--advanced)">أنشئ Template</h3>
+      <p class="muted mt-2" style="font-size:.8rem">New Template → سمّه → أضف Datastreams (V0-V3) → انسخ Auth Token.</p>
+    </div>
+  </div>
+
+  <h3 class="mb-3" style="color:var(--advanced)">💻 الجزء الثاني: مكتبة Arduino</h3>
+  <div class="card mb-4" style="border-right:4px solid var(--advanced)">
+    <h3 style="color:var(--advanced);font-size:1.05rem">📚 Blynk Library</h3>
+    <p class="muted mt-3" style="font-size:.9rem">Sketch → Include Library → Manage Libraries → ابحث عن <code>Blynk</code> → اختر نسخة <b>Blynk by Volodymyr Shymanskyy</b> → Install.</p>
+    <p class="mt-3" style="color:var(--success);font-weight:800">النسخة المطلوبة: 1.3.2 أو أحدث</p>
+  </div>
+
+  <div class="box box-warning mt-4">
+    <b>⚠️ احترس:</b> يوجد إصدار قديم اسمه "Blynk Legacy" — لا تستخدمه! نستخدم <b>Blynk IoT (v1.3+)</b> مع نظام Template ID الجديد.
+  </div>
+</section>
+
+<!-- ═══ 7. الكود 1 — Connect & Test ═══ -->
+<section class="slide" data-notes="🎯 أبسط كود Blynk. زر واحد يتحكم في LED. اطلب من الطلاب رفعه وفتح التطبيق. اسأل: 'شوفوا الـ Serial — إيه الرسايل اللي بتظهر؟'. لحظة الاتصال بالسحابة = لحظة سحرية.">
+  <div class="slide-header">
+    <span class="slide-badge">L3-09</span>
+    <h2 style="margin:0">🧪 الكود 1: اتصال + زر LED</h2>
+    <span class="slide-number">07 / 11</span>
+  </div>
+
+  <p class="muted mb-4">أبسط تكامل: ESP32 يتصل بـ Blynk، وزر V0 في التطبيق يتحكم في LED.</p>
+
+  <div class="code-wrap">
+    <button class="copy-btn" onclick="copyCode(this)">📋 نسخ</button>
+<pre><code><span class="c">// ═══ Blynk Template Info — من التطبيق ═══</span>
+<span class="k">#define</span> BLYNK_TEMPLATE_ID   <span class="s">"TMPLxxxxxxxxx"</span>
+<span class="k">#define</span> BLYNK_TEMPLATE_NAME <span class="s">"ESP32 Control"</span>
+<span class="k">#define</span> BLYNK_AUTH_TOKEN    <span class="s">"your_auth_token"</span>
+
+<span class="i">#include</span> <span class="s">&lt;WiFi.h&gt;</span>
+<span class="i">#include</span> <span class="s">&lt;BlynkSimpleEsp32.h&gt;</span>
+
+<span class="k">char</span> ssid[] = <span class="s">"YourWiFi"</span>;
+<span class="k">char</span> pass[] = <span class="s">"YourPass"</span>;
+<span class="k">const</span> <span class="t">int</span> LED_PIN = <span class="n">2</span>;
+
+<span class="c">// ═══ استقبال الأمر من V0 ═══</span>
+BLYNK_WRITE(V0) {
+  <span class="t">int</span> value = param.<span class="f">asInt</span>();  <span class="c">// 0 أو 1</span>
+  <span class="f">digitalWrite</span>(LED_PIN, value);
+  <span class="f">Serial</span>.<span class="f">print</span>(<span class="s">"V0 = "</span>);
+  <span class="f">Serial</span>.<span class="f">println</span>(value);
+}
+
+<span class="t">void</span> <span class="f">setup</span>() {
+  <span class="f">Serial</span>.<span class="f">begin</span>(<span class="n">115200</span>);
+  <span class="f">pinMode</span>(LED_PIN, <span class="t">OUTPUT</span>);
+
+  <span class="c">// الاتصال بـ Blynk (يشمل WiFi)</span>
+  <span class="f">Blynk.begin</span>(BLYNK_AUTH_TOKEN, ssid, pass);
+  <span class="f">Serial</span>.<span class="f">println</span>(<span class="s">"Blynk Connected!"</span>);
+}
+
+<span class="t">void</span> <span class="f">loop</span>() {
+  <span class="f">Blynk.run</span>();  <span class="c">// ← الأهم: تحديث الاتصال</span>
+}</code></pre>
+  </div>
+
+  <div class="box box-advanced mt-4">
+    <b>🎯 3 أفكار مفتاحية:</b>
+    <p class="mt-3">
+      <code>BLYNK_TEMPLATE_ID</code> — معرّف القالب من التطبيق.<br>
+      <code>BLYNK_WRITE(V0)</code> — دالة تُستدعى عند تغيير V0 من التطبيق.<br>
+      <code>Blynk.run()</code> — يجب أن تكون في loop دائماً للاتصال.
+    </p>
+  </div>
+</section>
+
+<!-- ═══ 8. الكود 2 — Dashboard متكامل ═══ -->
+<section class="slide">
+  <div class="slide-header">
+    <span class="slide-badge">L3-09</span>
+    <h2 style="margin:0">📊 الكود 2: داشبورد متكامل</h2>
+    <span class="slide-number">08 / 11</span>
+  </div>
+
+  <div class="code-wrap">
+    <button class="copy-btn" onclick="copyCode(this)">📋 نسخ</button>
+<pre><code><span class="k">#define</span> BLYNK_TEMPLATE_ID   <span class="s">"TMPLxxxxxxxxx"</span>
+<span class="k">#define</span> BLYNK_TEMPLATE_NAME <span class="s">"Smart Dashboard"</span>
+<span class="k">#define</span> BLYNK_AUTH_TOKEN    <span class="s">"your_auth_token"</span>
+
+<span class="i">#include</span> <span class="s">&lt;WiFi.h&gt;</span>
+<span class="i">#include</span> <span class="s">&lt;BlynkSimpleEsp32.h&gt;</span>
+<span class="i">#include</span> <span class="s">&lt;Adafruit_BME280.h&gt;</span>
+
+<span class="k">char</span> ssid[] = <span class="s">"YourWiFi"</span>;
+<span class="k">char</span> pass[] = <span class="s">"YourPass"</span>;
+
+<span class="k">#define</span> LED_PIN  <span class="n">2</span>
+<span class="k">#define</span> PWM_PIN  <span class="n">5</span>
+
+<span class="t">Adafruit_BME280</span> bme;
+<span class="t">BlynkTimer</span> timer;
+
+<span class="c">// ─── V0: Switch — تشغيل/إطفاء LED ───</span>
+BLYNK_WRITE(V0) {
+  <span class="f">digitalWrite</span>(LED_PIN, param.<span class="f">asInt</span>());
+}
+
+<span class="c">// ─── V1: Slider — سطوع PWM ───</span>
+BLYNK_WRITE(V1) {
+  <span class="t">int</span> brightness = param.<span class="f">asInt</span>();  <span class="c">// 0-255</span>
+  <span class="f">analogWrite</span>(PWM_PIN, brightness);
+}
+
+<span class="c">// ─── V2: Gauge — إرسال الحرارة ───</span>
+<span class="c">// ─── V3: Value — إرسال الرطوبة ───</span>
+<span class="t">void</span> <span class="f">sendSensorData</span>() {
+  <span class="t">float</span> t = bme.<span class="f">readTemperature</span>();
+  <span class="t">float</span> h = bme.<span class="f">readHumidity</span>();
+
+  Blynk.<span class="f">virtualWrite</span>(V2, t);
+  Blynk.<span class="f">virtualWrite</span>(V3, h);
+
+  <span class="f">Serial</span>.<span class="f">print</span>(<span class="s">"Sent: T="</span>);
+  <span class="f">Serial</span>.<span class="f">print</span>(t);
+  <span class="f">Serial</span>.<span class="f">print</span>(<span class="s">" H="</span>);
+  <span class="f">Serial</span>.<span class="f">println</span>(h);
+}
+
+<span class="t">void</span> <span class="f">setup</span>() {
+  <span class="f">Serial</span>.<span class="f">begin</span>(<span class="n">115200</span>);
+  <span class="f">pinMode</span>(LED_PIN, <span class="t">OUTPUT</span>);
+
+  <span class="k">if</span> (!bme.<span class="f">begin</span>(<span class="n">0x76</span>)) <span class="f">Serial</span>.<span class="f">println</span>(<span class="s">"BME error"</span>);
+
+  <span class="f">Blynk.begin</span>(BLYNK_AUTH_TOKEN, ssid, pass);
+
+  <span class="c">// إرسال البيانات كل 5 ثواني (بدل delay)</span>
+  timer.<span class="f">setInterval</span>(<span class="n">5000L</span>, sendSensorData);
+}
+
+<span class="t">void</span> <span class="f">loop</span>() {
+  <span class="f">Blynk.run</span>();
+  timer.<span class="f">run</span>();  <span class="c">// ← مهم: يسمح بمهام متعددة</span>
+}</code></pre>
+  </div>
+
+  <div class="box box-advanced mt-4">
+    <b>🎯 3 نقاط ذكية:</b>
+    <p class="mt-3">
+      <code>BlynkTimer timer</code> — بديل <code>delay()</code> — يسمح بتنفيذ مهام دورية.<br>
+      <code>timer.setInterval(5000L, func)</code> — يستدعي دالة كل 5 ثوان.<br>
+      <code>timer.run()</code> في loop — يفعّل المؤقت (بدونها لا يعمل).
+    </p>
+  </div>
+</section>
+
+<!-- ═══ 9. المحاكي الحي ═══ -->
+<section class="slide">
+  <div class="slide-header">
+    <span class="slide-badge">L3-09</span>
+    <h2 style="margin:0">🎮 محاكاة حية: Blynk App + ESP32</h2>
+    <span class="slide-number">09 / 11</span>
+  </div>
+
+  <p class="muted mb-4">جرّب التطبيق! اضغط Switch، حرّك Slider، شاهد Gauge — والـ ESP32 يستجيب لحظياً عبر السحابة.</p>
+
+  <div class="sim-container">
+    <div class="sim-grid">
+      <!-- Blynk App -->
+      <div class="blynk-phone">
+        <div class="blynk-screen">
+          <div class="blynk-header">
+            <div class="blynk-header-title">⚡ Smart Dashboard</div>
+            <div class="blynk-header-sub">V0 · V1 · V2 · V3</div>
+          </div>
+          <div class="blynk-widgets">
+            <!-- V0 Switch -->
+            <div class="blynk-widget">
+              <div class="blynk-widget-label">
+                <span>🔆 LED</span>
+                <span class="pin">V0</span>
+              </div>
+              <div class="blynk-switch">
+                <span class="blynk-switch-label" id="switchLabel">OFF</span>
+                <button class="blynk-toggle" id="ledToggle" onclick="toggleLed()"></button>
+              </div>
+            </div>
+
+            <!-- V1 Slider -->
+            <div class="blynk-widget">
+              <div class="blynk-widget-label">
+                <span>🎚️ Brightness</span>
+                <span class="pin">V1</span>
+              </div>
+              <div class="blynk-slider-wrap">
+                <div class="blynk-slider-val" id="sliderVal">0</div>
+                <input type="range" class="blynk-slider" id="brightnessSlider" min="0" max="255" value="0" oninput="onSliderChange(this.value)">
+              </div>
+            </div>
+
+            <!-- V2 Gauge -->
+            <div class="blynk-widget">
+              <div class="blynk-widget-label">
+                <span>🌡️ Temperature</span>
+                <span class="pin">V2</span>
+              </div>
+              <div class="blynk-gauge">
+                <div class="blynk-gauge-value" id="gaugeVal">--.-°</div>
+              </div>
+            </div>
+
+            <!-- V3 Value -->
+            <div class="blynk-widget">
+              <div class="blynk-widget-label">
+                <span>💧 Humidity</span>
+                <span class="pin">V3</span>
+              </div>
+              <div class="blynk-value" id="humidityVal">--%</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ESP32 Side -->
+      <div class="sim-esp-side">
+        <div class="esp-board">
+          <div class="esp-display">
+            <div class="esp-row">
+              <span class="esp-row-label">CLOUD</span>
+              <span class="esp-row-value" style="color:var(--success)">✅ Connected</span>
+            </div>
+            <div class="esp-row">
+              <span class="esp-row-label">LED (V0)</span>
+              <div class="esp-led-row">
+                <div class="esp-led-dot" id="espLed"></div>
+                <span class="esp-row-value" id="espLedText">OFF</span>
+              </div>
+            </div>
+            <div class="esp-row">
+              <span class="esp-row-label">PWM (V1)</span>
+              <span class="esp-row-value" id="espPwmText">0</span>
+            </div>
+            <div class="esp-row">
+              <span class="esp-row-label">TEMP (V2)</span>
+              <span class="esp-row-value" style="color:var(--danger)" id="espTemp">--.-</span>
+            </div>
+            <div class="esp-row">
+              <span class="esp-row-label">HUMID (V3)</span>
+              <span class="esp-row-value" style="color:var(--info)" id="espHum">--</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="serial" id="serial">
+          <div class="dim">Booting...</div>
+          <div class="ok">Connecting WiFi... OK</div>
+          <div class="ok">Connecting Blynk Cloud... OK</div>
+          <div class="ok">Ready for commands</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid grid-3 mt-4">
+    <div class="box box-info"><b>☁️ السحابة:</b> كل طلب يمر من Blynk Cloud</div>
+    <div class="box box-success"><b>⚡ الاستجابة:</b> أقل من 200ms</div>
+    <div class="box box-warning"><b>⏱️ Auto-Send:</b> الحساسات تُرسل كل 5s</div>
+  </div>
+</section>
+
+<!-- ═══ 10. Quiz ═══ -->
+<section class="slide">
+  <div class="slide-header">
+    <span class="slide-badge">L3-09</span>
+    <h2 style="margin:0">🎫 تذكرة الخروج</h2>
+    <span class="slide-number">10 / 11</span>
+  </div>
+
+  <div class="quiz-block card">
+    <p class="quiz-q">1️⃣ لماذا Blynk أفضل من Web Server للتحكم من أي مكان؟</p>
+    <div class="quiz-opts">
+      <button class="quiz-opt" onclick="answer(this,false,1)">أ) لأن Blynk أسرع فقط</button>
+      <button class="quiz-opt" data-correct="1" onclick="answer(this,true,1)">ب) لأنه يستخدم سحابة وسيطة — لا يحتاج نفس الشبكة أو IP عام</button>
+      <button class="quiz-opt" onclick="answer(this,false,1)">ج) لأن Blynk مجاني فقط</button>
+    </div>
+    <div class="quiz-fb" id="fb1"></div>
+  </div>
+
+  <div class="quiz-block card">
+    <p class="quiz-q">2️⃣ ما هو Auth Token في Blynk؟</p>
+    <div class="quiz-opts">
+      <button class="quiz-opt" onclick="answer(this,false,2)">أ) اسم الشبكة</button>
+      <button class="quiz-opt" data-correct="1" onclick="answer(this,true,2)">ب) رمز سري يمثل هوية جهازك — لا تشاركه!</button>
+      <button class="quiz-opt" onclick="answer(this,false,2)">ج) نوع من الحساسات</button>
+    </div>
+    <div class="quiz-fb" id="fb2"></div>
+  </div>
+
+  <div class="quiz-block card">
+    <p class="quiz-q">3️⃣ ما وظيفة <code>BLYNK_WRITE(V0)</code>؟</p>
+    <div class="quiz-opts">
+      <button class="quiz-opt" onclick="answer(this,false,3)">أ) يرسل بيانات إلى التطبيق</button>
+      <button class="quiz-opt" data-correct="1" onclick="answer(this,true,3)">ب) يُستدعى تلقائياً عند تغيير V0 في التطبيق</button>
+      <button class="quiz-opt" onclick="answer(this,false,3)">ج) يعيد تشغيل ESP32</button>
+    </div>
+    <div class="quiz-fb" id="fb3"></div>
+  </div>
+
+  <div class="box box-info mt-4">
+    <b>💡 تذكّر:</b> <code>BLYNK_WRITE(Vx)</code> = استقبال من التطبيق. <code>Blynk.virtualWrite(Vx, value)</code> = إرسال إلى التطبيق. الاتجاهان مختلفان!
+  </div>
+</section>
+
+<!-- ═══ 11. الخاتمة ═══ -->
+<section class="slide">
+  <div class="slide-header">
+    <span class="slide-badge">L3-09</span>
+    <h2 style="margin:0">🏆 أُنجزنا!</h2>
+    <span class="slide-number">11 / 11</span>
+  </div>
+
+  <div class="grid grid-3 mb-5">
+    <div class="card center">
+      <div style="font-size:2rem">☁️</div>
+      <b class="mt-3" style="display:block">Blynk Cloud</b>
+      <p class="muted" style="font-size:.8rem">وسيط الإنترنت</p>
+    </div>
+    <div class="card center">
+      <div style="font-size:2rem">🎯</div>
+      <b class="mt-3" style="display:block">Virtual Pins</b>
+      <p class="muted" style="font-size:.8rem">256 طرفاً افتراضياً</p>
+    </div>
+    <div class="card center">
+      <div style="font-size:2rem">🎛️</div>
+      <b class="mt-3" style="display:block">Widgets</b>
+      <p class="muted" style="font-size:.8rem">Switch/Slider/Gauge</p>
+    </div>
+    <div class="card center">
+      <div style="font-size:2rem">🔐</div>
+      <b class="mt-3" style="display:block">Auth Token</b>
+      <p class="muted" style="font-size:.8rem">مفتاح الأمان</p>
+    </div>
+    <div class="card center">
+      <div style="font-size:2rem">📤</div>
+      <b class="mt-3" style="display:block">BLYNK_WRITE</b>
+      <p class="muted" style="font-size:.8rem">استقبال أوامر</p>
+    </div>
+    <div class="card center">
+      <div style="font-size:2rem">📥</div>
+      <b class="mt-3" style="display:block">virtualWrite</b>
+      <p class="muted" style="font-size:.8rem">إرسال بيانات</p>
+    </div>
+  </div>
+
+  <div class="card" style="background:linear-gradient(135deg,var(--advanced-bg),var(--info-bg));border:2px solid var(--advanced-border)">
+    <div class="flex items-center gap-4">
+      <div style="font-size:2.5rem">🚀</div>
+      <div style="flex:1">
+        <p style="font-weight:900;color:var(--advanced);font-size:1.1rem">المحاضرة القادمة (L3-10)</p>
+        <p style="font-size:1.3rem;font-weight:900;margin-top:6px">📶 BLE — تحكم بدون راوتر</p>
+        <p class="muted mt-3" style="font-size:.9rem">البلوتوث المدمج في ESP32 — اتصال مباشر بالموبايل بدون إنترنت!</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="box box-info mt-5">
+    <b>🎒 واجب منزلي:</b> افتح تطبيق <b>Blynk IoT</b> على موبايلك وأنشئ Template تجريبي. جرّب إضافة Switch واحد على V0 — فقط استكشاف.
+  </div>
+</section>
+
+<div class="nav">
+  <button class="nav-btn" id="prevBtn" onclick="go(-1)">→ السابق</button>
+  <span class="nav-counter" id="counter">01 / 11</span>
+  <button class="nav-btn primary" id="nextBtn" onclick="go(1)">التالي ←</button>
+</div>
+
+<script>
+/* ═══ Slides Engine ═══ */
+const slides = document.querySelectorAll('.slide');
+const total = slides.length;
+let cur = 0;
+const visited = new Set([0]);
+
+const dotsEl = document.getElementById('dots');
+slides.forEach((_, i) => {
+  const b = document.createElement('button');
+  b.className = 'dot';
+  b.setAttribute('aria-label', 'شريحة ' + (i + 1));
+  b.onclick = () => goto(i);
+  dotsEl.appendChild(b);
+});
+
+function render() {
+  slides.forEach((s, i) => s.classList.toggle('active', i === cur));
+  document.querySelectorAll('.dot').forEach((d, i) => {
+    d.classList.toggle('active', i === cur);
+    d.classList.toggle('visited', visited.has(i));
+  });
+  visited.add(cur);
+  document.getElementById('counter').textContent =
+    String(cur + 1).padStart(2, '0') + ' / ' + String(total).padStart(2, '0');
+  document.getElementById('prevBtn').disabled = cur === 0;
+  document.getElementById('nextBtn').disabled = cur === total - 1;
+  const note = slides[cur].dataset.notes || '';
+  document.getElementById('notesContent').textContent = note || 'لا توجد ملاحظات.';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function goto(i) { cur = Math.max(0, Math.min(total - 1, i)); render(); }
+function go(d) { goto(cur + d); }
+
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input,textarea')) return;
+  if (e.key === 'ArrowLeft') go(1);
+  else if (e.key === 'ArrowRight') go(-1);
+  else if (e.key.toLowerCase() === 'n') document.getElementById('notes').classList.toggle('show');
+  else if (e.key.toLowerCase() === 'd') toggleTheme();
+  else if (e.key.toLowerCase() === 'f') {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+    else document.exitFullscreen();
+  }
+});
+
+/* ═══ Theme ═══ */
+function toggleTheme() {
+  const html = document.documentElement;
+  const isDark = html.getAttribute('data-theme') === 'dark';
+  html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+  document.getElementById('themeBtn').textContent = isDark ? '🌙' : '☀️';
+  try { localStorage.setItem('theme', isDark ? 'light' : 'dark'); } catch(e){}
+}
+try {
+  const saved = localStorage.getItem('theme');
+  if (saved === 'dark') {
+    document.documentElement.setAttribute('data-theme', 'dark');
+    document.getElementById('themeBtn').textContent = '☀️';
+  }
+} catch(e){}
+
+/* ═══ Predict ═══ */
+function reveal(btn) {
+  btn.closest('.predict').querySelector('.reveal-content').classList.add('show');
+  btn.style.display = 'none';
+}
+
+/* ═══ Copy Code ═══ */
+function copyCode(btn) {
+  const code = btn.parentElement.querySelector('pre code').innerText;
+  navigator.clipboard.writeText(code).then(() => {
+    const old = btn.textContent;
+    btn.textContent = '✅ تم';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = old; btn.classList.remove('copied'); }, 1500);
+  }).catch(() => {
+    btn.textContent = '⚠️ فشل';
+    setTimeout(() => { btn.textContent = '📋 نسخ'; }, 1500);
+  });
+}
+
+/* ═══ Blynk Simulator ═══ */
+let ledState = false;
+let brightness = 0;
+let temperature = 24.0;
+let humidity = 55;
+
+function pad(n) { return String(n).padStart(2, '0'); }
+
+function logSerial(msg, type = 'ok') {
+  const serial = document.getElementById('serial');
+  const line = document.createElement('div');
+  line.className = type;
+  line.textContent = msg;
+  serial.appendChild(line);
+  if (serial.children.length > 12) serial.removeChild(serial.children[0]);
+  serial.scrollTop = serial.scrollHeight;
+}
+
+function nowTime() {
+  const d = new Date();
+  return pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+}
+
+function toggleLed() {
+  ledState = !ledState;
+  const toggle = document.getElementById('ledToggle');
+  const label = document.getElementById('switchLabel');
+  const espDot = document.getElementById('espLed');
+  const espText = document.getElementById('espLedText');
+
+  toggle.classList.toggle('on', ledState);
+  label.textContent = ledState ? 'ON' : 'OFF';
+  label.style.color = ledState ? '#4ADE80' : '#94A3B8';
+
+  espDot.classList.toggle('on', ledState);
+  espText.textContent = ledState ? 'ON' : 'OFF';
+  espText.style.color = ledState ? 'var(--success)' : 'var(--text-muted)';
+
+  logSerial(`[${nowTime()}] Cloud → ESP32: V0 = ${ledState ? 1 : 0}`, 'req');
+  setTimeout(() => {
+    logSerial(`[${nowTime()}] ESP32: LED ${ledState ? 'ON' : 'OFF'} ✓`, 'ok');
+  }, 150);
+}
+
+function onSliderChange(val) {
+  brightness = parseInt(val);
+  document.getElementById('sliderVal').textContent = brightness;
+  document.getElementById('espPwmText').textContent = brightness;
+  document.getElementById('espPwmText').style.color = brightness > 0 ? 'var(--warning)' : 'var(--text-muted)';
+
+  // Log throttled
+  if (!window.sliderLogTimeout) {
+    logSerial(`[${nowTime()}] Cloud → ESP32: V1 = ${brightness}`, 'req');
+    window.sliderLogTimeout = setTimeout(() => { window.sliderLogTimeout = null; }, 500);
+  }
+}
+
+function updateSensors() {
+  // Simulate sensor variation
+  temperature = 24 + (Math.random() * 3 - 1.5);
+  humidity = 55 + (Math.random() * 8 - 4);
+
+  // Update Blynk App
+  const g = document.getElementById('gaugeVal');
+  const h = document.getElementById('humidityVal');
+  if (g) {
+    g.textContent = temperature.toFixed(1) + '°';
+    g.style.color = temperature > 26 ? '#F87171' : '#4ADE80';
+  }
+  if (h) h.textContent = humidity.toFixed(0) + '%';
+
+  // Update ESP32 display
+  const et = document.getElementById('espTemp');
+  const eh = document.getElementById('espHum');
+  if (et) et.textContent = temperature.toFixed(1) + '°C';
+  if (eh) eh.textContent = humidity.toFixed(0) + '%';
+
+  // Log
+  logSerial(`[${nowTime()}] ESP32 → Cloud: V2=${temperature.toFixed(1)} V3=${humidity.toFixed(0)}`, 'res');
+}
+
+function initSim() {
+  updateSensors();
+  setInterval(updateSensors, 5000);
+}
+
+/* ═══ Quiz ═══ */
+function answer(btn, isCorrect, qNum) {
+  const block = btn.closest('.quiz-block');
+  block.querySelectorAll('.quiz-opt').forEach(b => b.disabled = true);
+  const fb = document.getElementById('fb' + qNum);
+  fb.classList.add('show');
+  if (isCorrect) {
+    btn.classList.add('correct');
+    fb.classList.add('ok');
+    fb.textContent = '✅ إجابة صحيحة! أحسنت يا مهندس';
+  } else {
+    btn.classList.add('wrong');
+    fb.classList.add('no');
+    fb.textContent = '❌ خطأ — الإجابة الصحيحة مظللة';
+    block.querySelectorAll('.quiz-opt').forEach(b => {
+      if (b.dataset.correct === '1') b.classList.add('correct');
+    });
+  }
+}
+
+// Init sim when slide 9 opens
+let simInit = false;
+const observer = new MutationObserver(() => {
+  if (slides[8].classList.contains('active') && !simInit) {
+    simInit = true;
+    setTimeout(initSim, 500);
+  }
+});
+observer.observe(slides[8], { attributes: true, attributeFilter: ['class'] });
+
+render();
+</script>
+</body>
+</html>
